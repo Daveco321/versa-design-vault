@@ -41,9 +41,9 @@ header.bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.86);bac
 .logo{font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;cursor:pointer}
 .logo .dot{width:24px;height:24px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:13px}
 .tabs{display:flex;gap:4px;margin-left:8px}
-.tab{padding:8px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink2);cursor:pointer;border:none;background:transparent;font-family:inherit}
+.tab{padding:8px 15px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink2);cursor:pointer;border:none;background:transparent;font-family:inherit}
 .tab:hover{background:var(--line2);color:var(--ink)}
-.tab.active{background:var(--accent-soft);color:var(--accent)}
+.tab.active{background:var(--accent);color:#fff}
 main.wrap{max-width:1120px;margin:0 auto;padding:24px 22px 80px}
 .spacer{flex:1}
 
@@ -52,12 +52,11 @@ main.wrap{max-width:1120px;margin:0 auto;padding:24px 22px 80px}
 .h1{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:0}
 .sub{color:var(--ink2);font-size:14px;margin:4px 0 0}
 
-.searchwrap{position:relative;flex:1;max-width:420px}
+.searchwrap{position:relative;flex:1;max-width:460px}
 .searchwrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink2)}
 .search{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 38px;font-size:14px;font-family:inherit;outline:none;background:#fff}
 .search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
-/* style tiles */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:16px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:.12s;box-shadow:var(--shadow)}
 .tile:hover{transform:translateY(-2px);border-color:var(--accent)}
@@ -70,8 +69,11 @@ main.wrap{max-width:1120px;margin:0 auto;padding:24px 22px 80px}
 .tbody .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--chip);color:var(--ink2);font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:20px}
 .pill.blue{background:var(--accent-soft);color:var(--accent)}
+.chiprow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.fchip{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer}
+.fchip:hover{border-color:var(--ink2)}
+.fchip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-/* list rows */
 .frow{display:flex;align-items:center;gap:13px;padding:13px 16px;border:1px solid var(--line);border-radius:11px;margin-bottom:9px;background:#fff}
 .fico{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
 .fname{font-weight:600;font-size:14px;word-break:break-all}
@@ -116,6 +118,7 @@ table.users{width:100%;border-collapse:collapse}
 table.users td,table.users th{padding:11px 12px;border-bottom:1px solid var(--line2);font-size:14px;text-align:left}
 table.users th{font-size:12px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--accent-soft);color:var(--accent)}
+.crumb{font-size:13px;color:var(--ink2);margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -182,8 +185,10 @@ const DOC_CATEGORIES = ["Presentation","Line sheet","Reference","Tech spec","Bra
 const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth:{ persistSession:true, autoRefreshToken:true } });
 
 let SESSION = null;       // { id, email, name, isAdmin }
-let STYLES = [], SEARCH = "";
-let DOCS = [], DOCSEARCH = "";
+let STYLES = [], SEARCH = "", COVERS = {};
+let CUR = null, CURFILES = [];
+let DOCS = [], DOCSEARCH = "", DOCCAT = "All";
+let USERS = [];
 
 /* ============================ HELPERS ============================ */
 const $ = id => document.getElementById(id);
@@ -205,8 +210,9 @@ function fileColor(e){
   return "#5b6068";
 }
 function safeName(n){ return (n||"file").replace(/[^A-Za-z0-9._-]/g,"_"); }
-function initials(name,email){ const s=(name||email||"?").trim(); const p=s.split(/[\s@.]+/).filter(Boolean); return ((p[0]?.[0]||"")+(p[1]?.[0]||"")).toUpperCase()||s[0].toUpperCase(); }
-async function signed(key, secs=3600, download){ try{ const {data,error}=await sb.storage.from(CONFIG.BUCKET).createSignedUrl(key,secs, download?{download}:undefined); if(error)throw error; return data.signedUrl; }catch(e){ return null; } }
+function initials(name,email){ const s=((name&&name.trim())||email||"?").trim(); const p=s.split(/[\s@.]+/).filter(Boolean); return (((p[0]||"")[0]||"")+((p[1]||"")[0]||"")).toUpperCase() || (s[0]||"?").toUpperCase(); }
+async function signed(key, secs, download){ try{ const {data,error}=await sb.storage.from(CONFIG.BUCKET).createSignedUrl(key,secs, download?{download}:undefined); if(error)throw error; return data.signedUrl; }catch(e){ return null; } }
+async function doDownload(key,name){ try{ const url=await signed(key,120,name||true); if(!url)throw 0; const a=document.createElement("a"); a.href=url; a.download=name||""; document.body.appendChild(a); a.click(); a.remove(); }catch(e){ toast("Download failed", true); } }
 
 /* ============================ AUTH ============================ */
 async function boot(){ const { data:{ session } } = await sb.auth.getSession(); if(session){ await afterLogin(); } else { showLogin(); } }
@@ -225,7 +231,7 @@ async function afterLogin(){
   if(!user){ showLogin(); return; }
   let prof=null;
   try{ const r=await sb.from("profiles").select("id,full_name,email").eq("id",user.id).maybeSingle(); prof=r.data; }catch(e){}
-  if(!prof){ const fb=user.email.split("@")[0]; try{ await sb.from("profiles").upsert({ id:user.id, email:user.email, full_name:fb }); }catch(e){} prof={ full_name:fb }; }
+  if(!prof){ const fb=user.email.split("@")[0]; try{ await sb.from("profiles").upsert({ id:user.id, email:user.email, full_name:fb }); }catch(e){} prof={ id:user.id, email:user.email, full_name:fb }; }
   let isAdmin=false;
   try{ const m=await sb.from("app_members").select("is_admin").eq("id",user.id).maybeSingle(); isAdmin=m.data?.is_admin===true; }catch(e){}
   SESSION={ id:user.id, email:user.email, name:prof.full_name||user.email.split("@")[0], isAdmin };
@@ -239,6 +245,7 @@ async function signOut(){ await sb.auth.signOut(); SESSION=null; location.reload
 function toggleMenu(e){ e.stopPropagation(); $("userMenu").classList.toggle("hide"); }
 document.addEventListener("click",()=>$("userMenu")?.classList.add("hide"));
 async function editName(){
+  if(!SESSION)return;
   const name=prompt("Your display name (shown on items you upload):", SESSION.name);
   if(name==null||!name.trim())return;
   try{ await sb.from("profiles").upsert({ id:SESSION.id, email:SESSION.email, full_name:name.trim() });
@@ -249,6 +256,7 @@ async function editName(){
 /* ============================ ROUTING ============================ */
 function setTab(t){ $("tabStyles").classList.toggle("active",t==="styles"); $("tabDocs").classList.toggle("active",t==="documents"); }
 function go(view, arg){
+  if(!SESSION){ showLogin(); return; }
   window.scrollTo(0,0);
   if(view==="styles"){ setTab("styles"); viewStyles(); }
   else if(view==="documents"){ setTab("documents"); viewDocuments(); }
@@ -265,7 +273,7 @@ async function viewStyles(){
       <div class="spacer"></div>
       <button class="btn accent" onclick="newStyleModal()">＋ New Style</button>
     </div>
-    <div style="margin-bottom:18px"><div class="searchwrap" style="max-width:460px">
+    <div style="margin-bottom:18px"><div class="searchwrap">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
       <input class="search" id="searchBox" placeholder="Search by style #, name, material…" value="${esc(SEARCH)}" oninput="onSearch(this.value)">
     </div></div>
@@ -275,18 +283,17 @@ async function viewStyles(){
 async function loadStyles(){
   try{
     const { data, error } = await sb.from("styles")
-      .select("id,style_number,name,material,color,season,category,cover_image_key,created_at,files(count),profiles:created_by(full_name,email)")
-      .is("deleted_at", null).is("files.deleted_at", null).order("created_at",{ascending:false});
+      .select("id,style_number,name,material,color,season,category,cover_image_key,created_at,files(deleted_at),profiles:created_by(full_name,email)")
+      .is("deleted_at", null).order("created_at",{ascending:false});
     if(error)throw error;
     STYLES = data||[];
   }catch(e){ $("tileWrap").innerHTML=`<div class="empty">Couldn't load styles.<br><span class="mono" style="font-size:12px">${esc(e.message||e)}</span></div>`; return; }
-  // batch-sign cover thumbnails (private bucket)
   const keys=[...new Set(STYLES.map(s=>s.cover_image_key).filter(Boolean))];
   COVERS={};
   if(keys.length){ try{ const { data } = await sb.storage.from(CONFIG.BUCKET).createSignedUrls(keys, 3600); (data||[]).forEach(d=>{ if(d.signedUrl&&!d.error) COVERS[d.path]=d.signedUrl; }); }catch(e){} }
   renderTiles();
 }
-let COVERS={};
+function liveCount(s){ return (s.files||[]).filter(f=>!f.deleted_at).length; }
 function onSearch(v){ SEARCH=v; renderTiles(); }
 function renderTiles(){
   const q=SEARCH.trim().toLowerCase();
@@ -296,17 +303,14 @@ function renderTiles(){
   if(!STYLES.length){ w.innerHTML=`<div class="card"><div class="empty"><div style="font-size:40px;margin-bottom:10px">📦</div>No styles yet.<br>Click <b>New Style</b> to add your first one.</div></div>`; return; }
   if(!list.length){ w.innerHTML=`<div class="card"><div class="empty">No styles match “${esc(SEARCH)}”.</div></div>`; return; }
   w.innerHTML=`<div class="tiles">`+list.map(s=>{
-    const n=s.files?.[0]?.count ?? 0;
+    const n=liveCount(s);
     const url=s.cover_image_key?COVERS[s.cover_image_key]:null;
     const thumb=url?`<img src="${esc(url)}" alt="" loading="lazy">`:`<div class="ph">📦</div>`;
     const chips=[s.material,s.color,s.category].filter(Boolean).slice(0,2).map(c=>`<span class="pill">${esc(c)}</span>`).join("");
-    return `<div class="tile" onclick="go('style','${s.id}')">
+    return `<div class="tile" onclick="go('style','${esc(s.id)}')">
       <div class="thumb">${thumb}</div>
-      <div class="tbody">
-        <div class="sn">${esc(s.style_number)}</div>
-        ${s.name?`<div class="nm">${esc(s.name)}</div>`:""}
-        <div class="meta">${chips}<span class="pill ${n?'blue':''}">${n} file${n===1?"":"s"}</span></div>
-      </div></div>`;
+      <div class="tbody"><div class="sn">${esc(s.style_number)}</div>${s.name?`<div class="nm">${esc(s.name)}</div>`:""}
+        <div class="meta">${chips}<span class="pill ${n?'blue':''}">${n} file${n===1?"":"s"}</span></div></div></div>`;
   }).join("")+`</div>`;
 }
 
@@ -315,7 +319,7 @@ function newStyleModal(){
     <div class="mh">New Style <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
     <div class="mb">
       <label class="fld">Style # <span style="color:var(--red)">*</span></label>
-      <input id="nsNum" class="input" placeholder="e.g. NSF-1042" style="margin-bottom:12px" autofocus>
+      <input id="nsNum" class="input" placeholder="e.g. NSF-1042" style="margin-bottom:12px">
       <label class="fld">Name <span class="muted" style="font-weight:400">(optional)</span></label>
       <input id="nsName" class="input" placeholder="e.g. Slim stretch oxford shirt" style="margin-bottom:12px">
       <div class="grid2">
@@ -326,7 +330,7 @@ function newStyleModal(){
       </div>
       <label class="fld" style="margin-top:12px">Notes <span class="muted" style="font-weight:400">(optional)</span></label>
       <textarea id="nsDesc" class="input" placeholder="Any extra notes…"></textarea>
-      <label class="fld" style="margin-top:12px">Cover image <span class="muted" style="font-weight:400">(optional — shown on the tile)</span></label>
+      <label class="fld" style="margin-top:12px">Cover image <span class="muted" style="font-weight:400">(optional — the picture shown on the tile)</span></label>
       <input id="nsCover" class="input" type="file" accept="image/*">
     </div>
     <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="nsBtn" onclick="createStyle()">Create style</button></div>
@@ -343,11 +347,12 @@ async function createStyle(){
   try{
     const { data, error } = await sb.from("styles").insert(rec).select("id,style_number").single();
     if(error)throw error;
+    let coverWarn=false;
     if(coverFile){
-      const key=`${safeName(num)}/_cover_${crypto.randomUUID()}_${safeName(coverFile.name)}`;
-      try{ await uploadOne(coverFile,key,()=>{}); await sb.from("styles").update({cover_image_key:key}).eq("id",data.id); }catch(e){ console.error(e); }
+      try{ const key=`${safeName(num)}/_cover_${crypto.randomUUID()}_${safeName(coverFile.name)}`; await uploadOne(coverFile,key,()=>{}); await sb.from("styles").update({cover_image_key:key}).eq("id",data.id); }
+      catch(e){ console.error(e); coverWarn=true; }
     }
-    closeModal(); toast("Style created"); go("style", data.id);
+    closeModal(); toast(coverWarn?"Style created — but the cover image failed to upload":"Style created", coverWarn); go("style", data.id);
   }catch(e){
     $("nsBtn").disabled=false; $("nsBtn").textContent="Create style";
     toast(/duplicate|unique/i.test(e.message||"")?"That style # already exists":(e.message||"Could not create"), true);
@@ -355,7 +360,6 @@ async function createStyle(){
 }
 
 /* ============================ STYLE DETAIL ============================ */
-let CUR=null;
 async function viewStyle(id){
   $("view").innerHTML=`<div style="padding:50px"><div class="spin"></div></div>`;
   let style;
@@ -365,6 +369,7 @@ async function viewStyle(id){
   const coverUrl = style.cover_image_key ? await signed(style.cover_image_key, 3600) : null;
   const meta=[["Material",style.material],["Color",style.color],["Category",style.category],["Season",style.season]].filter(m=>m[1]);
   $("view").innerHTML=`
+    <div class="crumb">Styles › ${esc(style.style_number)}</div>
     <button class="btn ghost sm" onclick="go('styles')" style="margin-bottom:16px">← All styles</button>
     <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-bottom:8px">
       <div class="thumb" style="width:220px;height:170px;border-radius:14px;border:1px solid var(--line);flex:none">${coverUrl?`<img src="${esc(coverUrl)}" alt="">`:`<div class="ph">📦</div>`}</div>
@@ -380,12 +385,11 @@ async function viewStyle(id){
         </div>
       </div>
     </div>
-
     <div class="drop" id="drop" style="margin-top:22px" onclick="$('filePick').click()">
       <input type="file" id="filePick" multiple class="hide" onchange="handleFiles(this.files);this.value=''">
       <div style="font-size:28px">⬆️</div>
       <div style="font-weight:600;color:var(--ink);margin-top:6px">Drop files here or click to upload</div>
-      <div style="font-size:12.5px;margin-top:3px">AI, EPS, PSD, PDF tech packs, images — first image becomes the tile cover automatically</div>
+      <div style="font-size:12.5px;margin-top:3px">AI, EPS, PSD, PDF tech packs, images — the first image you add becomes the tile cover</div>
     </div>
     <div id="upStatus" style="margin-top:12px"></div>
     <div style="margin-top:22px;display:flex;align-items:center;gap:10px"><div style="font-weight:700;font-size:15px">Files</div><div class="muted" id="fcount" style="font-size:13px"></div></div>
@@ -394,7 +398,7 @@ async function viewStyle(id){
   setupDrop(); await loadFiles(id);
 }
 function editStyleModal(){
-  const s=CUR;
+  if(!CUR)return; const s=CUR;
   openModal(`
     <div class="mh">Edit ${esc(s.style_number)} <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
     <div class="mb">
@@ -410,7 +414,7 @@ function editStyleModal(){
     <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="esBtn" onclick="saveStyle()">Save</button></div>`);
 }
 async function saveStyle(){
-  $("esBtn").disabled=true; $("esBtn").textContent="Saving…";
+  if(!CUR)return; $("esBtn").disabled=true; $("esBtn").textContent="Saving…";
   const u={ name:$("esName").value.trim()||null, material:$("esMat").value.trim()||null, color:$("esColor").value.trim()||null,
     category:$("esCat").value.trim()||null, season:$("esSeason").value.trim()||null, description:$("esDesc").value.trim()||null };
   try{ const { error }=await sb.from("styles").update(u).eq("id",CUR.id); if(error)throw error; closeModal(); toast("Saved"); viewStyle(CUR.id); }
@@ -423,20 +427,19 @@ function setupDrop(){
   d.addEventListener("drop",e=>{ if(e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files); });
 }
 async function loadFiles(styleId){
-  let files=[];
-  try{ const { data, error } = await sb.from("files").select("*,profiles:uploaded_by(full_name,email)").eq("style_id",styleId).order("uploaded_at",{ascending:false}); if(error)throw error; files=data||[]; }
+  try{ const { data, error } = await sb.from("files").select("*,profiles:uploaded_by(full_name,email)").eq("style_id",styleId).order("uploaded_at",{ascending:false}); if(error)throw error; CURFILES=data||[]; }
   catch(e){ $("fileList").innerHTML=`<div class="empty">Couldn't load files.</div>`; return; }
-  renderFiles(files.filter(f=>!f.deleted_at)); renderTrashedFiles(files.filter(f=>f.deleted_at));
+  renderFiles(CURFILES.filter(f=>!f.deleted_at)); renderTrashedFiles(CURFILES.filter(f=>f.deleted_at));
 }
 function fileRowHtml(f, trashed){
   const e=ext(f.file_name), who=f.profiles?.full_name||f.profiles?.email||"";
   const isCover = CUR && CUR.cover_image_key===f.storage_key;
   let right;
-  if(trashed){ right=`<button class="btn ok sm" onclick='restoreFile("${f.id}")'>↩ Restore</button>`; }
+  if(trashed){ right=`<button class="btn ok sm" onclick="restoreFile('${f.id}')">↩ Restore</button>`; }
   else{
-    right=`${isImg(f.file_name,f.content_type)?`<button class="btn ghost sm" title="Use as tile cover" onclick='setCover(${JSON.stringify({k:f.storage_key}).replace(/'/g,"&#39;")})'>${isCover?"★ Cover":"☆ Cover"}</button>`:""}
-      <button class="btn alt sm" onclick='downloadFile(${JSON.stringify({k:f.storage_key,n:f.file_name}).replace(/'/g,"&#39;")})'>⬇ Download</button>
-      <button class="btn ghost sm" title="Move to Trash" onclick='trashFile("${f.id}")' style="color:var(--red)">🗑</button>`;
+    right=`${isImg(f.file_name,f.content_type)?`<button class="btn ghost sm" title="Show this image on the gallery tile" onclick="setCover('${f.id}')">${isCover?"★ Cover":"☆ Make cover"}</button>`:""}
+      <button class="btn alt sm" onclick="dlFile('${f.id}')">⬇ Download</button>
+      <button class="btn ghost sm" title="Move to Trash" onclick="trashFile('${f.id}')" style="color:var(--red)">🗑</button>`;
   }
   return `<div class="frow"${trashed?' style="opacity:.7"':''}>
     <div class="fico" style="background:${fileColor(e)}">${esc(e.toUpperCase().slice(0,4)||"FILE")}</div>
@@ -466,7 +469,7 @@ async function uploadOne(f, key, setP){
   });
 }
 async function handleFiles(fileList){
-  const files=[...fileList]; if(!files.length)return; const styleId=CUR.id, q=$("upStatus");
+  if(!CUR)return; const files=[...fileList]; if(!files.length)return; const styleId=CUR.id, q=$("upStatus");
   q.innerHTML=files.map((f,i)=>`<div class="upitem" id="up${i}"><div style="display:flex;justify-content:space-between;gap:10px"><span style="word-break:break-all">${esc(f.name)} <span class="muted">(${esc(fmtSize(f.size))})</span></span><span id="ups${i}" class="muted">queued…</span></div><div class="bar2"><i id="upb${i}"></i></div></div>`).join("");
   let ok=0, fail=0, firstImageKey=null;
   for(let i=0;i<files.length;i++){
@@ -479,21 +482,18 @@ async function handleFiles(fileList){
       setP(100,"✓ done"); const el=$("up"+i); if(el)el.style.borderColor="var(--ok)"; ok++;
     }catch(e){ console.error(e); setP(0,"✗ failed — try again"); const s=$("ups"+i); if(s)s.style.color="var(--red)"; const el=$("up"+i); if(el)el.style.borderColor="#f0caca"; fail++; }
   }
-  // auto-cover: if the style has no cover yet and an image was uploaded, use the first image
-  if(firstImageKey && !CUR.cover_image_key){ try{ await sb.from("styles").update({cover_image_key:firstImageKey}).eq("id",styleId); CUR.cover_image_key=firstImageKey; }catch(e){} }
+  let coverChanged=false;
+  if(firstImageKey && CUR && !CUR.cover_image_key){ try{ const { error }=await sb.from("styles").update({cover_image_key:firstImageKey}).eq("id",styleId); if(!error){ CUR.cover_image_key=firstImageKey; coverChanged=true; } }catch(e){} }
   toast(fail?`${ok} uploaded, ${fail} failed`:`${ok} file${ok===1?"":"s"} uploaded`, fail>0);
   if(!fail) setTimeout(()=>{ if($("upStatus"))$("upStatus").innerHTML=""; },3500);
-  await loadFiles(styleId);
-  if(firstImageKey && CUR.cover_image_key===firstImageKey) viewStyle(styleId);
+  if(coverChanged) viewStyle(styleId); else await loadFiles(styleId);
 }
-async function setCover(o){ try{ await sb.from("styles").update({cover_image_key:o.k}).eq("id",CUR.id); CUR.cover_image_key=o.k; toast("Cover updated"); viewStyle(CUR.id); }catch(e){ toast("Could not set cover", true); } }
-async function downloadFile(o){
-  try{ const url=await signed(o.k,120,o.n||true); if(!url)throw 0; const a=document.createElement("a"); a.href=url; a.download=o.n||""; document.body.appendChild(a); a.click(); a.remove(); }
-  catch(e){ toast("Download failed", true); }
-}
-async function trashFile(id){ try{ const { error }=await sb.from("files").update({deleted_at:new Date().toISOString()}).eq("id",id); if(error)throw error; toast("Moved to Trash — recover any time"); await loadFiles(CUR.id); }catch(e){ toast("Could not move to Trash", true); } }
-async function restoreFile(id){ try{ const { error }=await sb.from("files").update({deleted_at:null}).eq("id",id); if(error)throw error; toast("File restored"); await loadFiles(CUR.id); }catch(e){ toast("Could not restore", true); } }
+function dlFile(id){ const f=CURFILES.find(x=>x.id===id); if(f)doDownload(f.storage_key,f.file_name); }
+async function setCover(id){ if(!CUR)return; const f=CURFILES.find(x=>x.id===id); if(!f)return; try{ await sb.from("styles").update({cover_image_key:f.storage_key}).eq("id",CUR.id); CUR.cover_image_key=f.storage_key; toast("Cover updated"); viewStyle(CUR.id); }catch(e){ toast("Could not set cover", true); } }
+async function trashFile(id){ if(!CUR)return; try{ const { error }=await sb.from("files").update({deleted_at:new Date().toISOString()}).eq("id",id); if(error)throw error; toast("Moved to Trash — recover any time"); await loadFiles(CUR.id); }catch(e){ toast("Could not move to Trash", true); } }
+async function restoreFile(id){ if(!CUR)return; try{ const { error }=await sb.from("files").update({deleted_at:null}).eq("id",id); if(error)throw error; toast("File restored"); await loadFiles(CUR.id); }catch(e){ toast("Could not restore", true); } }
 async function deleteStyle(){
+  if(!CUR)return;
   if(!confirm(`Move style “${CUR.style_number}” to Trash? Its files are kept and you can restore the whole style any time.`))return;
   try{ const { error }=await sb.from("styles").update({deleted_at:new Date().toISOString()}).eq("id",CUR.id); if(error)throw error; toast("Style moved to Trash"); go("styles"); }
   catch(e){ toast("Could not move to Trash", true); }
@@ -502,9 +502,7 @@ async function deleteStyle(){
 /* ============================ DOCUMENTS ============================ */
 async function viewDocuments(){
   $("view").innerHTML=`
-    <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px">
-      <div><div class="h1">Documents</div><div class="sub" id="dCountSub">Loading…</div></div>
-    </div>
+    <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px"><div><div class="h1">Documents</div><div class="sub" id="dCountSub">Loading…</div></div></div>
     <div class="muted" style="font-size:13px;margin-bottom:14px">Standalone files not tied to a style — presentations, line sheets, references, branding decks.</div>
     <div class="card" style="padding:16px;margin-bottom:18px">
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -513,16 +511,16 @@ async function viewDocuments(){
       </div>
       <div class="drop" id="docDrop" onclick="$('docPick').click()">
         <input type="file" id="docPick" multiple class="hide" onchange="uploadDocs(this.files);this.value=''">
-        <div style="font-size:26px">⬆️</div>
-        <div style="font-weight:600;color:var(--ink);margin-top:6px">Drop documents here or click to upload</div>
+        <div style="font-size:26px">⬆️</div><div style="font-weight:600;color:var(--ink);margin-top:6px">Drop documents here or click to upload</div>
         <div style="font-size:12.5px;margin-top:3px">PPT/Keynote, PDF, spreadsheets, images — anything your team needs to share</div>
       </div>
       <div id="docUp" style="margin-top:12px"></div>
     </div>
-    <div class="searchwrap" style="max-width:460px;margin-bottom:14px">
+    <div class="searchwrap" style="margin-bottom:12px">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
       <input class="search" id="docSearch" placeholder="Search documents…" value="${esc(DOCSEARCH)}" oninput="onDocSearch(this.value)">
     </div>
+    <div id="docFilter" class="chiprow"></div>
     <div id="docList"><div style="padding:40px"><div class="spin"></div></div></div>`;
   const d=$("docDrop");
   ["dragenter","dragover"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add("hot")}));
@@ -533,24 +531,34 @@ async function viewDocuments(){
 async function loadDocuments(){
   try{ const { data, error }=await sb.from("documents").select("*,profiles:created_by(full_name,email)").is("deleted_at",null).order("created_at",{ascending:false}); if(error)throw error; DOCS=data||[]; }
   catch(e){ $("docList").innerHTML=`<div class="empty">Couldn't load documents.</div>`; return; }
-  renderDocs();
+  renderDocFilter(); renderDocs();
 }
 function onDocSearch(v){ DOCSEARCH=v; renderDocs(); }
+function setDocCat(c){ DOCCAT=c; renderDocFilter(); renderDocs(); }
+function renderDocFilter(){
+  const f=$("docFilter"); if(!f)return;
+  const cats=["All",...DOC_CATEGORIES.filter(c=>DOCS.some(d=>d.category===c)), ...[...new Set(DOCS.map(d=>d.category).filter(c=>c&&!DOC_CATEGORIES.includes(c)))]];
+  if(cats.length<=1){ f.innerHTML=""; return; }
+  f.innerHTML=cats.map(c=>`<div class="fchip ${DOCCAT===c?'on':''}" onclick="setDocCat('${esc(c)}')">${esc(c)}</div>`).join("");
+}
+function onDocSearchClear(){}
 function renderDocs(){
   const q=DOCSEARCH.trim().toLowerCase();
-  const list=q?DOCS.filter(d=>[d.title,d.file_name,d.category].some(x=>(x||"").toLowerCase().includes(q))):DOCS;
-  $("dCountSub").textContent=`${DOCS.length} document${DOCS.length===1?"":"s"}`;
+  let list=DOCCAT==="All"?DOCS:DOCS.filter(d=>(d.category||"")===DOCCAT);
+  if(q) list=list.filter(d=>[d.title,d.file_name,d.category].some(x=>(x||"").toLowerCase().includes(q)));
+  $("dCountSub").textContent=`${DOCS.length} document${DOCS.length===1?"":"s"}${(q||DOCCAT!=="All")?` · ${list.length} shown`:""}`;
   const w=$("docList");
   if(!DOCS.length){ w.innerHTML=`<div class="card"><div class="empty"><div style="font-size:38px;margin-bottom:8px">📑</div>No documents yet — upload presentations and shared files above.</div></div>`; return; }
-  if(!list.length){ w.innerHTML=`<div class="card"><div class="empty">No documents match “${esc(DOCSEARCH)}”.</div></div>`; return; }
+  if(!list.length){ w.innerHTML=`<div class="card"><div class="empty">No documents match.</div></div>`; return; }
   w.innerHTML=list.map(d=>{
     const e=ext(d.file_name), who=d.profiles?.full_name||d.profiles?.email||"";
     return `<div class="frow">
       <div class="fico" style="background:${fileColor(e)}">${esc(e.toUpperCase().slice(0,4)||"DOC")}</div>
       <div style="flex:1;min-width:0"><div class="fname">${esc(d.title||d.file_name)}${d.category?` <span class="pill">${esc(d.category)}</span>`:""}</div>
         <div class="fmeta">${esc(d.file_name)} · ${esc(fmtSize(d.size_bytes))} · ${esc(fmtDate(d.created_at))}${who?` · ${esc(who)}`:""}</div></div>
-      <button class="btn alt sm" onclick='downloadFile(${JSON.stringify({k:d.storage_key,n:d.file_name}).replace(/'/g,"&#39;")})'>⬇ Download</button>
-      <button class="btn ghost sm" title="Move to Trash" onclick='trashDoc("${d.id}")' style="color:var(--red)">🗑</button>
+      <button class="btn ghost sm" title="Rename / recategorize" onclick="editDocModal('${d.id}')">✏️</button>
+      <button class="btn alt sm" onclick="dlDoc('${d.id}')">⬇ Download</button>
+      <button class="btn ghost sm" title="Move to Trash" onclick="trashDoc('${d.id}')" style="color:var(--red)">🗑</button>
     </div>`;
   }).join("");
 }
@@ -570,26 +578,42 @@ async function uploadDocs(fileList){
   if(!fail) setTimeout(()=>{ if($("docUp"))$("docUp").innerHTML=""; },3500);
   await loadDocuments();
 }
+function dlDoc(id){ const d=DOCS.find(x=>x.id===id); if(d)doDownload(d.storage_key,d.file_name); }
+function editDocModal(id){
+  const d=DOCS.find(x=>x.id===id); if(!d)return;
+  openModal(`<div class="mh">Edit document <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+    <div class="mb">
+      <label class="fld">Title</label><input id="edTitle" class="input" value="${esc(d.title||d.file_name)}" style="margin-bottom:12px">
+      <label class="fld">Category</label>
+      <select id="edCat" class="input">${["",...DOC_CATEGORIES].map(c=>`<option ${(!c&&!d.category)||c===d.category?"selected":""}>${esc(c||"(none)")}</option>`).join("")}</select>
+      <div class="muted" style="font-size:12px;margin-top:8px">File: ${esc(d.file_name)}</div>
+    </div>
+    <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="edBtn" onclick="saveDoc('${d.id}')">Save</button></div>`);
+}
+async function saveDoc(id){
+  const title=$("edTitle").value.trim(); let cat=$("edCat").value; if(cat==="(none)")cat="";
+  $("edBtn").disabled=true; $("edBtn").textContent="Saving…";
+  try{ const { error }=await sb.from("documents").update({ title:title||null, category:cat||null }).eq("id",id); if(error)throw error; closeModal(); toast("Saved"); await loadDocuments(); }
+  catch(e){ $("edBtn").disabled=false; $("edBtn").textContent="Save"; toast("Could not save", true); }
+}
 async function trashDoc(id){ try{ const { error }=await sb.from("documents").update({deleted_at:new Date().toISOString()}).eq("id",id); if(error)throw error; toast("Moved to Trash"); await loadDocuments(); }catch(e){ toast("Could not move to Trash", true); } }
 
 /* ============================ TRASH ============================ */
 async function viewTrash(){
-  $("view").innerHTML=`<button class="btn ghost sm" onclick="go('styles')" style="margin-bottom:16px">← Back</button>
+  $("view").innerHTML=`<div class="crumb">Trash</div><button class="btn ghost sm" onclick="go('styles')" style="margin-bottom:16px">← Back</button>
     <div class="h1">Trash</div><div class="sub">Nothing here is permanently deleted. Restore anything you need.</div>
     <div id="trashStyles" style="margin-top:18px"><div class="spin" style="margin:30px auto"></div></div>
     <div id="trashDocs" style="margin-top:22px"></div>`;
-  // styles
   try{
-    const { data } = await sb.from("styles").select("id,style_number,name,deleted_at,files(count)").not("deleted_at","is",null).order("deleted_at",{ascending:false});
+    const { data } = await sb.from("styles").select("id,style_number,name,deleted_at,files(deleted_at)").not("deleted_at","is",null).order("deleted_at",{ascending:false});
     const rows=data||[];
     $("trashStyles").innerHTML=`<div style="font-weight:700;font-size:15px;margin-bottom:10px">Styles (${rows.length})</div>`+
       (rows.length?`<div class="card">`+rows.map(s=>`<div class="frow" style="border:none;border-bottom:1px solid var(--line2);border-radius:0;margin:0">
         <div class="fico" style="background:var(--line2);color:var(--ink2)">📦</div>
-        <div style="flex:1;min-width:0"><div class="fname">${esc(s.style_number)}</div><div class="fmeta">${s.name?esc(s.name)+" · ":""}${s.files?.[0]?.count??0} files · trashed ${esc(fmtDate(s.deleted_at))}</div></div>
-        <button class="btn ok sm" onclick='restoreStyle("${s.id}")'>↩ Restore</button></div>`).join("")+`</div>`
+        <div style="flex:1;min-width:0"><div class="fname">${esc(s.style_number)}</div><div class="fmeta">${s.name?esc(s.name)+" · ":""}${(s.files||[]).filter(f=>!f.deleted_at).length} files · trashed ${esc(fmtDate(s.deleted_at))}</div></div>
+        <button class="btn ok sm" onclick="restoreStyle('${s.id}')">↩ Restore</button></div>`).join("")+`</div>`
       :`<div class="muted" style="font-size:13px">No trashed styles.</div>`);
   }catch(e){ $("trashStyles").innerHTML=`<div class="empty">Couldn't load Trash.</div>`; }
-  // documents
   try{
     const { data } = await sb.from("documents").select("id,title,file_name,deleted_at").not("deleted_at","is",null).order("deleted_at",{ascending:false});
     const rows=data||[];
@@ -597,7 +621,7 @@ async function viewTrash(){
       (rows.length?`<div class="card">`+rows.map(d=>`<div class="frow" style="border:none;border-bottom:1px solid var(--line2);border-radius:0;margin:0">
         <div class="fico" style="background:var(--line2);color:var(--ink2)">📑</div>
         <div style="flex:1;min-width:0"><div class="fname">${esc(d.title||d.file_name)}</div><div class="fmeta">trashed ${esc(fmtDate(d.deleted_at))}</div></div>
-        <button class="btn ok sm" onclick='restoreDoc("${d.id}")'>↩ Restore</button></div>`).join("")+`</div>`
+        <button class="btn ok sm" onclick="restoreDoc('${d.id}')">↩ Restore</button></div>`).join("")+`</div>`
       :`<div class="muted" style="font-size:13px">No trashed documents.</div>`);
   }catch(e){}
 }
@@ -607,6 +631,7 @@ async function restoreDoc(id){ try{ await sb.from("documents").update({deleted_a
 /* ============================ ADMIN ============================ */
 async function adminCall(body){
   const { data:{ session } } = await sb.auth.getSession();
+  if(!session) throw new Error("Your session expired — please sign in again.");
   const r=await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/admin`,{ method:"POST",
     headers:{ "Content-Type":"application/json", "apikey":CONFIG.SUPABASE_ANON_KEY, "Authorization":`Bearer ${session.access_token}` },
     body:JSON.stringify(body) });
@@ -615,8 +640,8 @@ async function adminCall(body){
   return j;
 }
 async function viewAdmin(){
-  if(!SESSION.isAdmin){ go("styles"); return; }
-  $("view").innerHTML=`<button class="btn ghost sm" onclick="go('styles')" style="margin-bottom:16px">← Back</button>
+  if(!SESSION || !SESSION.isAdmin){ go("styles"); return; }
+  $("view").innerHTML=`<div class="crumb">Manage users</div><button class="btn ghost sm" onclick="go('styles')" style="margin-bottom:16px">← Back</button>
     <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px">
       <div><div class="h1">Manage users</div><div class="sub">Add or remove who can access the vault.</div></div>
       <div class="spacer"></div><button class="btn accent" onclick="addUserModal()">＋ Add user</button></div>
@@ -624,59 +649,68 @@ async function viewAdmin(){
   await loadUsers();
 }
 async function loadUsers(){
-  try{ const { users }=await adminCall({action:"list"});
+  try{ const res=await adminCall({action:"list"}); USERS=res.users||[];
     $("usersCard").innerHTML=`<table class="users"><thead><tr><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody>`+
-      users.map(u=>`<tr><td>${esc(u.email||"")}${u.id===SESSION.id?' <span class="muted">(you)</span>':''}</td>
+      USERS.map(u=>`<tr><td>${esc(u.email||"")}${u.id===SESSION.id?' <span class="muted">(you)</span>':''}</td>
         <td>${u.is_admin?'<span class="badge">admin</span>':'<span class="muted">member</span>'}</td>
         <td class="muted">${esc(fmtDate(u.added_at))}</td>
         <td style="text-align:right;white-space:nowrap">
-          <button class="btn ghost sm" onclick='resetPwModal("${u.id}","${esc(u.email)}")'>Reset password</button>
-          ${u.id!==SESSION.id?`<button class="btn danger sm" onclick='removeUser("${u.id}","${esc(u.email)}")'>Remove</button>`:""}
+          <button class="btn ghost sm" onclick="resetPwModal('${u.id}')">Reset password</button>
+          ${u.id!==SESSION.id?`<button class="btn danger sm" onclick="removeUser('${u.id}')">Remove</button>`:""}
         </td></tr>`).join("")+`</tbody></table>`;
   }catch(e){ $("usersCard").innerHTML=`<div class="empty">Couldn't load users.<br><span class="mono" style="font-size:12px">${esc(e.message)}</span></div>`; }
 }
 function genPw(){ const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; let s=""; const a=new Uint32Array(14); crypto.getRandomValues(a); for(const x of a)s+=c[x%c.length]; return s; }
+function credModal(title, email, password){
+  openModal(`<div class="mh">${esc(title)} <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+    <div class="mb">
+      <div class="muted" style="font-size:13px;margin-bottom:12px">Share these with the person. <b>This password is shown only once.</b></div>
+      <label class="fld">Email</label><input class="input" value="${esc(email)}" readonly style="margin-bottom:12px">
+      <label class="fld">Temporary password</label>
+      <div style="display:flex;gap:8px"><input id="credPw" class="input mono" value="${esc(password)}" readonly><button class="btn alt sm" onclick="navigator.clipboard.writeText($('credPw').value).then(()=>toast('Copied'))">Copy</button></div>
+    </div>
+    <div class="mf"><button class="btn accent" onclick="closeModal()">Done</button></div>`);
+}
 function addUserModal(){
   const pw=genPw();
   openModal(`<div class="mh">Add user <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
     <div class="mb">
-      <label class="fld">Email</label><input id="auEmail" class="input" type="email" placeholder="designer@versamens.com" style="margin-bottom:12px" autofocus>
+      <label class="fld">Email</label><input id="auEmail" class="input" type="email" placeholder="designer@versamens.com" style="margin-bottom:12px">
       <label class="fld">Temporary password</label>
-      <div style="display:flex;gap:8px"><input id="auPw" class="input" value="${pw}"><button class="btn alt sm" onclick="$('auPw').value=genPw()">↻</button></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">Share this with them — they can change it later via you.</div>
+      <div style="display:flex;gap:8px"><input id="auPw" class="input mono" value="${pw}"><button class="btn alt sm" onclick="$('auPw').value=genPw()">↻</button></div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;cursor:pointer"><input type="checkbox" id="auAdmin"> Make this person an admin (can manage users)</label>
     </div>
     <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="auBtn" onclick="createUser()">Create user</button></div>`);
-  setTimeout(()=>$("auEmail")?.focus(),50);
 }
 async function createUser(){
   const email=$("auEmail").value.trim(), password=$("auPw").value, is_admin=$("auAdmin").checked;
   if(!email){ toast("Enter an email", true); return; }
   $("auBtn").disabled=true; $("auBtn").textContent="Creating…";
-  try{ await adminCall({action:"create",email,password,is_admin});
-    closeModal(); toast(`User created — password: ${password}`); alert(`Account created for ${email}\n\nTemporary password:\n${password}\n\nShare these so they can sign in.`); await loadUsers(); }
+  try{ await adminCall({action:"create",email,password,is_admin}); closeModal(); credModal("User created", email, password); await loadUsers(); }
   catch(e){ $("auBtn").disabled=false; $("auBtn").textContent="Create user"; toast(e.message||"Could not create user", true); }
 }
-async function removeUser(id,email){
+async function removeUser(id){
+  const u=USERS.find(x=>x.id===id); const email=u?u.email:"this user";
   if(!confirm(`Remove ${email}? They'll lose access immediately. (Design files are NOT deleted.)`))return;
   try{ await adminCall({action:"remove",user_id:id}); toast("User removed"); await loadUsers(); }
   catch(e){ toast(e.message||"Could not remove", true); }
 }
-function resetPwModal(id,email){
-  const pw=genPw();
+function resetPwModal(id){
+  const u=USERS.find(x=>x.id===id); const email=u?u.email:""; const pw=genPw();
   openModal(`<div class="mh">Reset password <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
     <div class="mb"><div class="muted" style="font-size:13px;margin-bottom:10px">New password for <b>${esc(email)}</b>:</div>
-      <div style="display:flex;gap:8px"><input id="rpPw" class="input" value="${pw}"><button class="btn alt sm" onclick="$('rpPw').value=genPw()">↻</button></div></div>
-    <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="rpBtn" onclick="doResetPw('${id}','${esc(email)}')">Set password</button></div>`);
+      <div style="display:flex;gap:8px"><input id="rpPw" class="input mono" value="${pw}"><button class="btn alt sm" onclick="$('rpPw').value=genPw()">↻</button></div></div>
+    <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="rpBtn" onclick="doResetPw('${id}')">Set password</button></div>`);
 }
-async function doResetPw(id,email){
-  const password=$("rpPw").value; $("rpBtn").disabled=true; $("rpBtn").textContent="Setting…";
-  try{ await adminCall({action:"set_password",user_id:id,password}); closeModal(); alert(`New password for ${email}:\n\n${password}`); toast("Password updated"); }
+async function doResetPw(id){
+  const u=USERS.find(x=>x.id===id); const email=u?u.email:""; const password=$("rpPw").value;
+  $("rpBtn").disabled=true; $("rpBtn").textContent="Setting…";
+  try{ await adminCall({action:"set_password",user_id:id,password}); closeModal(); credModal("Password reset", email, password); }
   catch(e){ $("rpBtn").disabled=false; $("rpBtn").textContent="Set password"; toast(e.message||"Could not set password", true); }
 }
 
 /* ============================ MODAL ============================ */
-function openModal(html){ $("modalRoot").innerHTML=`<div class="scrim" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
+function openModal(html){ $("modalRoot").innerHTML=`<div class="scrim" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; requestAnimationFrame(()=>{ const el=$("modalRoot").querySelector("input:not([type=file]):not([readonly]),textarea,select"); el?.focus(); }); }
 function closeModal(){ $("modalRoot").innerHTML=""; }
 
 boot();
