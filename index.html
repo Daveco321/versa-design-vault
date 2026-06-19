@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versa Design Vault</title>
+<style>
+:root{
+  --ink:#16181d; --ink2:#5b6068; --line:#e7e8ec; --line2:#f0f1f3;
+  --bg:#f7f8fa; --panel:#ffffff; --accent:#1d4ed8; --accent-soft:#eef3ff;
+  --ok:#0a7d3c; --warn:#9a6700; --red:#c02626; --chip:#f5f6f8;
+  --shadow:0 1px 2px rgba(16,18,29,.04), 0 8px 28px rgba(16,18,29,.06);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Inter Tight",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-feature-settings:"ss01","cv01";
+  color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased;
+}
+@font-face{font-family:"Inter Tight";src:local("Inter Tight"),local("Inter")}
+a{color:var(--accent);text-decoration:none}
+.hide{display:none!important}
+.mono{font-family:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,monospace}
+
+/* buttons */
+.btn{background:var(--ink);color:#fff;border:none;padding:11px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px;transition:.12s}
+.btn:hover{background:#000}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.accent{background:var(--accent)} .btn.accent:hover{background:#1846c4}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)} .btn.alt:hover{border-color:var(--ink2)}
+.btn.ghost{background:transparent;color:var(--ink2);padding:8px 10px} .btn.ghost:hover{color:var(--ink);background:var(--line2)}
+.btn.danger{background:#fff;color:var(--red);border:1px solid #f0caca} .btn.danger:hover{background:#fdf2f2}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+
+/* inputs */
+.input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.12s}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.input{resize:vertical;min-height:74px}
+label.fld{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+
+/* layout */
+header.bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(10px);border-bottom:1px solid var(--line)}
+.barIn{max-width:1080px;margin:0 auto;padding:13px 22px;display:flex;align-items:center;gap:16px}
+.logo{font-weight:700;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;cursor:pointer}
+.logo .dot{width:24px;height:24px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:13px}
+main.wrap{max-width:1080px;margin:0 auto;padding:26px 22px 80px}
+.spacer{flex:1}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.muted{color:var(--ink2)}
+.h1{font-size:23px;font-weight:700;letter-spacing:-.02em;margin:0}
+.sub{color:var(--ink2);font-size:14px;margin:4px 0 0}
+
+/* search */
+.searchwrap{position:relative;flex:1;max-width:420px}
+.searchwrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink2)}
+.search{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 38px;font-size:14px;font-family:inherit;outline:none;background:#fff}
+.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* style list */
+.row{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line2);cursor:pointer;transition:.1s}
+.row:hover{background:var(--accent-soft)}
+.row:last-child{border-bottom:none}
+.styleNo{font-weight:700;font-size:15px;letter-spacing:.01em}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--chip);color:var(--ink2);font-size:12px;font-weight:600;padding:4px 9px;border-radius:20px}
+.pill.blue{background:var(--accent-soft);color:var(--accent)}
+
+/* file rows */
+.frow{display:flex;align-items:center;gap:13px;padding:13px 16px;border:1px solid var(--line);border-radius:11px;margin-bottom:9px;background:#fff}
+.fico{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.fname{font-weight:600;font-size:14px;word-break:break-all}
+.fmeta{font-size:12px;color:var(--ink2);margin-top:2px}
+
+/* dropzone */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--ink2);transition:.12s;cursor:pointer;background:#fff}
+.drop.hot{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(16,18,29,.42);backdrop-filter:blur(2px);z-index:50;display:grid;place-items:center;padding:20px;animation:fade .14s}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;animation:pop .16s}
+.modal .mh{padding:18px 20px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:space-between}
+.modal .mb{padding:20px}
+.modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;background:#fcfcfd}
+@keyframes fade{from{opacity:0}} @keyframes pop{from{opacity:0;transform:translateY(8px)}}
+
+/* login */
+.loginwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(180deg,#fff,#eef2f8)}
+.loginbox{width:100%;max-width:380px}
+.loginbox .lh{text-align:center;margin-bottom:22px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:11px;font-size:14px;font-weight:500;z-index:90;opacity:0;transition:.2s;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:var(--red)}
+
+.empty{text-align:center;padding:60px 20px;color:var(--ink2)}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:200px;overflow:hidden;z-index:40}
+.menu .mi{padding:11px 14px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:9px}
+.menu .mi:hover{background:var(--line2)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="loginwrap hide">
+  <div class="loginbox">
+    <div class="lh">
+      <div style="width:46px;height:46px;border-radius:13px;background:var(--accent);display:grid;place-items:center;margin:0 auto 14px;color:#fff;font-size:22px;font-weight:700">V</div>
+      <div class="h1">Versa Design Vault</div>
+      <div class="sub">Sign in to access design files</div>
+    </div>
+    <div class="card" style="padding:22px">
+      <label class="fld">Email</label>
+      <input id="liEmail" class="input" type="email" autocomplete="username" placeholder="you@versamens.com" style="margin-bottom:14px">
+      <label class="fld">Password</label>
+      <input id="liPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" style="margin-bottom:18px" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="btn accent" style="width:100%;justify-content:center" onclick="doLogin()" id="liBtn">Sign in</button>
+      <div id="liErr" class="muted" style="font-size:13px;color:var(--red);margin-top:12px;text-align:center"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+  <header class="bar">
+    <div class="barIn">
+      <div class="logo" onclick="go('list')"><span class="dot">V</span> Design Vault</div>
+      <div class="spacer"></div>
+      <div style="position:relative">
+        <div class="avatar" id="avatar" onclick="toggleMenu(event)"></div>
+        <div id="userMenu" class="menu hide">
+          <div class="mi" id="meLine" style="color:var(--ink2);font-size:12.5px;cursor:default;border-bottom:1px solid var(--line2)"></div>
+          <div class="mi" onclick="editName()">✏️ Change my name</div>
+          <div class="mi" onclick="signOut()" style="color:var(--red)">↩ Sign out</div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="view"></main>
+</div>
+
+<div id="toast"></div>
+<div id="modalRoot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================ CONFIG ============================ */
+const CONFIG = {
+  SUPABASE_URL: "https://efburdzezbucgrkcvrfc.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_CMQNlwj2ldAkGmDQrOmZLA_VOrYqCS3",
+  BUCKET: "design-files",
+};
+const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
+  auth:{ persistSession:true, autoRefreshToken:true }
+});
+
+let SESSION = null;        // { id, email, name }
+let STYLES = [];           // cached list
+let SEARCH = "";
+
+/* ============================ HELPERS ============================ */
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?"":String(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg, isErr){ const t=$("toast"); t.textContent=msg; t.className="show"+(isErr?" err":""); clearTimeout(t._t); t._t=setTimeout(()=>t.className="",2800); }
+function fmtSize(b){ if(b==null)return""; if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFixed(0)+" KB"; if(b<1073741824)return (b/1048576).toFixed(1)+" MB"; return (b/1073741824).toFixed(2)+" GB"; }
+function fmtDate(d){ if(!d)return""; const dt=new Date(d); return dt.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); }
+function ext(name){ const m=/\.([A-Za-z0-9]+)$/.exec(name||""); return m?m[1].toLowerCase():""; }
+function fileColor(e){
+  if(["ai","eps"].includes(e))return "#ff7a00";          // illustrator
+  if(["psd"].includes(e))return "#0a66c2";               // photoshop
+  if(["pdf"].includes(e))return "#c02626";               // pdf
+  if(["png","jpg","jpeg","gif","webp","tif","tiff","svg"].includes(e))return "#0a7d3c"; // images
+  if(["xls","xlsx","csv"].includes(e))return "#157347";  // excel
+  if(["doc","docx"].includes(e))return "#1d4ed8";        // word
+  if(["zip","rar","7z"].includes(e))return "#6b21a8";    // archive
+  return "#5b6068";
+}
+function safeName(n){ return (n||"file").replace(/[^A-Za-z0-9._-]/g,"_"); }
+function initials(name,email){ const s=(name||email||"?").trim(); const p=s.split(/[\s@.]+/).filter(Boolean); return ((p[0]?.[0]||"")+(p[1]?.[0]||"")).toUpperCase()||s[0].toUpperCase(); }
+
+/* ============================ AUTH ============================ */
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){ await afterLogin(); } else { showLogin(); }
+}
+function showLogin(){ $("app").classList.add("hide"); $("login").classList.remove("hide"); }
+async function doLogin(){
+  const email=$("liEmail").value.trim(), pass=$("liPass").value;
+  $("liErr").textContent="";
+  if(!email||!pass){ $("liErr").textContent="Enter your email and password."; return; }
+  $("liBtn").disabled=true; $("liBtn").textContent="Signing in…";
+  const { error } = await sb.auth.signInWithPassword({ email, password:pass });
+  $("liBtn").disabled=false; $("liBtn").textContent="Sign in";
+  if(error){ $("liErr").textContent = error.message || "Sign-in failed."; return; }
+  await afterLogin();
+}
+async function afterLogin(){
+  const { data:{ user } } = await sb.auth.getUser();
+  if(!user){ showLogin(); return; }
+  // ensure a profile row exists (for "uploaded by" names)
+  let prof=null;
+  try{ const r=await sb.from("profiles").select("id,full_name,email").eq("id",user.id).maybeSingle(); prof=r.data; }catch(e){}
+  if(!prof){
+    const fallback=user.email.split("@")[0];
+    try{ await sb.from("profiles").upsert({ id:user.id, email:user.email, full_name:fallback }); }catch(e){}
+    prof={ id:user.id, full_name:fallback, email:user.email };
+  }
+  SESSION={ id:user.id, email:user.email, name:prof.full_name || user.email.split("@")[0] };
+  $("login").classList.add("hide"); $("app").classList.remove("hide");
+  $("avatar").textContent = initials(SESSION.name, SESSION.email);
+  $("meLine").textContent = SESSION.email;
+  go("list");
+}
+async function signOut(){ await sb.auth.signOut(); SESSION=null; location.reload(); }
+function toggleMenu(e){ e.stopPropagation(); $("userMenu").classList.toggle("hide"); }
+document.addEventListener("click",()=>$("userMenu")?.classList.add("hide"));
+async function editName(){
+  const name=prompt("Your display name (shown on files you upload):", SESSION.name);
+  if(name==null||!name.trim())return;
+  try{ await sb.from("profiles").upsert({ id:SESSION.id, email:SESSION.email, full_name:name.trim() });
+    SESSION.name=name.trim(); $("avatar").textContent=initials(SESSION.name,SESSION.email); toast("Name updated"); }
+  catch(e){ toast("Could not save name", true); }
+}
+
+/* ============================ ROUTING ============================ */
+function go(view, arg){ window.scrollTo(0,0); if(view==="list")viewList(); else if(view==="style")viewStyle(arg); }
+
+/* ============================ LIST VIEW ============================ */
+async function viewList(){
+  $("view").innerHTML = `
+    <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+      <div><div class="h1">Styles</div><div class="sub" id="countSub">Loading…</div></div>
+      <div class="spacer"></div>
+      <button class="btn accent" onclick="newStyleModal()">＋ New Style</button>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="searchwrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input class="search" id="searchBox" placeholder="Search by style # or name…" value="${esc(SEARCH)}" oninput="onSearch(this.value)">
+      </div>
+    </div>
+    <div class="card" id="listCard"><div style="padding:50px"><div class="spin"></div></div></div>`;
+  await loadStyles();
+}
+async function loadStyles(){
+  try{
+    const { data, error } = await sb.from("styles")
+      .select("id,style_number,name,description,created_at,files(count),profiles:created_by(full_name,email)")
+      .order("created_at",{ascending:false});
+    if(error)throw error;
+    STYLES = data||[];
+  }catch(e){ $("listCard").innerHTML=`<div class="empty">Couldn't load styles.<br><span class="mono" style="font-size:12px">${esc(e.message||e)}</span></div>`; return; }
+  renderList();
+}
+function onSearch(v){ SEARCH=v; renderList(); }
+function renderList(){
+  const q=SEARCH.trim().toLowerCase();
+  const list = q ? STYLES.filter(s => (s.style_number||"").toLowerCase().includes(q) || (s.name||"").toLowerCase().includes(q)) : STYLES;
+  $("countSub").textContent = `${STYLES.length} style${STYLES.length===1?"":"s"}${q?` · ${list.length} match${list.length===1?"":"es"}`:""}`;
+  const card=$("listCard");
+  if(!STYLES.length){ card.innerHTML=`<div class="empty"><div style="font-size:40px;margin-bottom:10px">📁</div>No styles yet.<br>Click <b>New Style</b> to add your first one.</div>`; return; }
+  if(!list.length){ card.innerHTML=`<div class="empty">No styles match “${esc(SEARCH)}”.</div>`; return; }
+  card.innerHTML = list.map(s=>{
+    const n = s.files?.[0]?.count ?? 0;
+    const who = s.profiles?.full_name || s.profiles?.email || "";
+    return `<div class="row" onclick="go('style','${s.id}')">
+      <div style="flex:none;width:42px;height:42px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:18px">📦</div>
+      <div style="flex:1;min-width:0">
+        <div class="styleNo">${esc(s.style_number)}</div>
+        ${s.name?`<div class="muted" style="font-size:13px;margin-top:1px">${esc(s.name)}</div>`:""}
+      </div>
+      <span class="pill ${n?'blue':''}">${n} file${n===1?"":"s"}</span>
+      <div class="muted" style="font-size:12.5px;width:140px;text-align:right">
+        ${esc(fmtDate(s.created_at))}${who?`<div style="font-size:11px">by ${esc(who)}</div>`:""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* ============================ NEW STYLE ============================ */
+function newStyleModal(){
+  openModal(`
+    <div class="mh">New Style <button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+    <div class="mb">
+      <label class="fld">Style # <span style="color:var(--red)">*</span></label>
+      <input id="nsNum" class="input" placeholder="e.g. NSF-1042" style="margin-bottom:14px" autofocus>
+      <label class="fld">Name / description <span class="muted" style="font-weight:400">(optional)</span></label>
+      <input id="nsName" class="input" placeholder="e.g. Slim stretch oxford shirt" style="margin-bottom:14px">
+      <label class="fld">Notes <span class="muted" style="font-weight:400">(optional)</span></label>
+      <textarea id="nsDesc" class="input" placeholder="Any extra notes…"></textarea>
+    </div>
+    <div class="mf"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn accent" id="nsBtn" onclick="createStyle()">Create style</button></div>
+  `);
+}
+async function createStyle(){
+  const num=$("nsNum").value.trim(), name=$("nsName").value.trim(), desc=$("nsDesc").value.trim();
+  if(!num){ toast("Style # is required", true); return; }
+  $("nsBtn").disabled=true; $("nsBtn").textContent="Creating…";
+  try{
+    const { data, error } = await sb.from("styles").insert({ style_number:num, name:name||null, description:desc||null, created_by:SESSION.id }).select("id").single();
+    if(error)throw error;
+    closeModal(); toast("Style created"); go("style", data.id);
+  }catch(e){
+    $("nsBtn").disabled=false; $("nsBtn").textContent="Create style";
+    toast(/duplicate|unique/i.test(e.message||"")?"That style # already exists":(e.message||"Could not create"), true);
+  }
+}
+
+/* ============================ STYLE DETAIL ============================ */
+let CUR=null;
+async function viewStyle(id){
+  $("view").innerHTML=`<div style="padding:50px"><div class="spin"></div></div>`;
+  let style;
+  try{
+    const { data, error } = await sb.from("styles").select("*,profiles:created_by(full_name,email)").eq("id",id).single();
+    if(error)throw error; style=data;
+  }catch(e){ $("view").innerHTML=`<div class="empty">Couldn't load this style.</div>`; return; }
+  CUR=style;
+  $("view").innerHTML=`
+    <button class="btn ghost sm" onclick="go('list')" style="margin-bottom:16px">← All styles</button>
+    <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px">
+      <div style="flex:1;min-width:0">
+        <div class="styleNo" style="font-size:24px;letter-spacing:-.01em">${esc(style.style_number)}</div>
+        ${style.name?`<div class="sub" style="font-size:15px">${esc(style.name)}</div>`:""}
+        ${style.description?`<div class="muted" style="font-size:13.5px;margin-top:8px;white-space:pre-wrap">${esc(style.description)}</div>`:""}
+        <div class="muted" style="font-size:12px;margin-top:10px">Added ${esc(fmtDate(style.created_at))}${style.profiles?` by ${esc(style.profiles.full_name||style.profiles.email)}`:""}</div>
+      </div>
+      <button class="btn danger sm" onclick="deleteStyle()">🗑 Delete style</button>
+    </div>
+
+    <div class="drop" id="drop" onclick="$('filePick').click()">
+      <input type="file" id="filePick" multiple class="hide" onchange="handleFiles(this.files)">
+      <div style="font-size:30px">⬆️</div>
+      <div style="font-weight:600;color:var(--ink);margin-top:6px">Drop files here or click to upload</div>
+      <div style="font-size:12.5px;margin-top:3px">AI, EPS, PSD, PDF tech packs, images, spreadsheets — anything</div>
+    </div>
+    <div id="upStatus" style="margin-top:12px"></div>
+
+    <div style="margin-top:24px;display:flex;align-items:center;gap:10px">
+      <div style="font-weight:700;font-size:15px">Files</div><div class="muted" id="fcount" style="font-size:13px"></div>
+    </div>
+    <div id="fileList" style="margin-top:12px"><div class="spin" style="margin:30px auto"></div></div>`;
+  setupDrop();
+  await loadFiles(id);
+}
+function setupDrop(){
+  const d=$("drop"); if(!d)return;
+  ["dragenter","dragover"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add("hot")}));
+  ["dragleave","drop"].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove("hot")}));
+  d.addEventListener("drop",e=>{ if(e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files); });
+}
+async function loadFiles(styleId){
+  let files=[];
+  try{
+    const { data, error } = await sb.from("files").select("*,profiles:uploaded_by(full_name,email)").eq("style_id",styleId).order("uploaded_at",{ascending:false});
+    if(error)throw error; files=data||[];
+  }catch(e){ $("fileList").innerHTML=`<div class="empty">Couldn't load files.</div>`; return; }
+  renderFiles(files);
+}
+function renderFiles(files){
+  $("fcount").textContent = files.length?`(${files.length})`:"";
+  if(!files.length){ $("fileList").innerHTML=`<div class="empty" style="padding:34px">No files yet — upload the AI files, tech packs, and docs for this style above.</div>`; return; }
+  $("fileList").innerHTML = files.map(f=>{
+    const e=ext(f.file_name), who=f.profiles?.full_name||f.profiles?.email||"";
+    return `<div class="frow">
+      <div class="fico" style="background:${fileColor(e)}">${esc(e.toUpperCase().slice(0,4)||"FILE")}</div>
+      <div style="flex:1;min-width:0">
+        <div class="fname">${esc(f.file_name)}</div>
+        <div class="fmeta">${esc(fmtSize(f.size_bytes))} · ${esc(fmtDate(f.uploaded_at))}${who?` · ${esc(who)}`:""}</div>
+      </div>
+      <button class="btn alt sm" onclick='downloadFile(${JSON.stringify({k:f.storage_key,n:f.file_name}).replace(/'/g,"&#39;")})'>⬇ Download</button>
+      <button class="btn ghost sm" title="Delete" onclick='delFile(${JSON.stringify({id:f.id,k:f.storage_key,n:f.file_name}).replace(/'/g,"&#39;")})' style="color:var(--red)">🗑</button>
+    </div>`;
+  }).join("");
+}
+async function handleFiles(fileList){
+  const files=[...fileList]; if(!files.length)return;
+  const styleId=CUR.id; const status=$("upStatus");
+  let done=0, failed=0;
+  for(const f of files){
+    status.innerHTML=`<div class="pill blue">⏳ Uploading ${esc(f.name)} (${done+1}/${files.length})…</div>`;
+    const key = `${safeName(CUR.style_number)}/${crypto.randomUUID()}_${safeName(f.name)}`;
+    try{
+      const up = await sb.storage.from(CONFIG.BUCKET).upload(key, f, { contentType:f.type||undefined, upsert:false });
+      if(up.error)throw up.error;
+      const ins = await sb.from("files").insert({ style_id:styleId, file_name:f.name, storage_key:key, size_bytes:f.size, content_type:f.type||null, uploaded_by:SESSION.id });
+      if(ins.error){ await sb.storage.from(CONFIG.BUCKET).remove([key]); throw ins.error; }
+      done++;
+    }catch(e){ failed++; console.error(e); }
+  }
+  status.innerHTML = failed?`<div class="pill" style="background:#fdeaea;color:var(--red)">${done} uploaded, ${failed} failed${failed?` — large files may need a stable connection`:""}</div>`
+                          : `<div class="pill" style="background:#e7f6ed;color:var(--ok)">✓ ${done} file${done===1?"":"s"} uploaded</div>`;
+  setTimeout(()=>{ if($("upStatus"))$("upStatus").innerHTML=""; },4000);
+  await loadFiles(styleId);
+}
+async function downloadFile(o){
+  try{
+    const { data, error } = await sb.storage.from(CONFIG.BUCKET).createSignedUrl(o.k, 120, { download:o.n||true });
+    if(error)throw error;
+    const a=document.createElement("a"); a.href=data.signedUrl; a.download=o.n||""; document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ toast("Download failed", true); }
+}
+async function delFile(o){
+  if(!confirm(`Delete “${o.n}”? This cannot be undone.`))return;
+  try{
+    await sb.from("files").delete().eq("id",o.id);
+    await sb.storage.from(CONFIG.BUCKET).remove([o.k]);
+    toast("File deleted"); await loadFiles(CUR.id);
+  }catch(e){ toast("Could not delete", true); }
+}
+async function deleteStyle(){
+  if(!confirm(`Delete style “${CUR.style_number}” and ALL its files? This cannot be undone.`))return;
+  try{
+    // remove files from storage
+    const { data:files } = await sb.from("files").select("storage_key").eq("style_id",CUR.id);
+    const keys=(files||[]).map(f=>f.storage_key);
+    if(keys.length) await sb.storage.from(CONFIG.BUCKET).remove(keys);
+    const { error } = await sb.from("styles").delete().eq("id",CUR.id); // files rows cascade
+    if(error)throw error;
+    toast("Style deleted"); go("list");
+  }catch(e){ toast("Could not delete style", true); }
+}
+
+/* ============================ MODAL ============================ */
+function openModal(html){ $("modalRoot").innerHTML=`<div class="scrim" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; setTimeout(()=>$("nsNum")?.focus(),50); }
+function closeModal(){ $("modalRoot").innerHTML=""; }
+
+/* ============================ GO ============================ */
+boot();
+</script>
+</body>
+</html>
